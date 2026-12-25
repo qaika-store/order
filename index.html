@@ -4209,6 +4209,7 @@ function showAdminPanel(name){
   if(name === "akun") loadAdminAccounts();
   if(name === "testimoni") loadAdminTesti();
   if(name === "stamp"){ loadLoyMembers(); loadLoyHistory(); }
+  if(name === "promo") loadActivePromos();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function adminPanelHTML(id, title, desc, inner){
@@ -4290,6 +4291,9 @@ function buildAdmin(){
       + '<button class="smallbtn" type="button" id="clearBadgeBtn">Bersihkan badge</button></div>'
       + '<div class="msg" id="notifOrderMsg"></div>'
       + '<p class="mut" style="margin-top:10px"><b>Status push panel HP: BELUM aktif.</b> Perlu project Firebase Qaika + file firebase-messaging-sw.js sejajar index.html + Edge Function notify-order + secret service account. Selama belum, order baru tetap muncul sebagai popup + badge di web admin yang sedang dibuka.</p>'
+      + '<div style="margin-top:18px"><h4 style="margin:0;font-size:16px">Promo aktif sekarang</h4>'
+      + '<p class="mut" style="margin:6px 0 0">Promo paling atas yang tampil sebagai banner di beranda pembeli. Tap Hapus promo buat menurunkannya — banner langsung hilang dari beranda.</p>'
+      + '<div id="promoActiveList"><p class="mut">Memuat promo aktif…</p></div></div>'
       + '<form id="promoForm" style="margin-top:18px"><div class="field"><label>Judul promo</label><input id="promoJudul" required placeholder="cth: Promo akhir bulan"></div>'
       + '<div class="field"><label>Isi promo</label><textarea id="promoIsi" rows="2" required placeholder="cth: Tanya admin buat harga spesial Netflix bulan ini"></textarea></div>'
       + '<button class="bigbtn" type="submit">Terbitkan promo</button><div class="msg" id="promoMsg"></div></form>'
@@ -4516,6 +4520,51 @@ function saveVouchers(){
   return sbFetch("/rest/v1/store_settings",{method:"POST",prefer:"resolution=merge-duplicates,return=minimal",
     body:{key:"vouchers", value:JSON.stringify(VOUCHERS)}}).catch(function(){});
 }
+/* ---------- promo aktif: daftar di admin + hapus banner ---------- */
+var activePromos = [];
+function renderActivePromos(){
+  var box = $("promoActiveList");
+  if(!box) return;
+  if(!activePromos.length){
+    box.innerHTML = '<p class="mut">Belum ada promo aktif. Banner promo tidak tampil di beranda pembeli.</p>';
+    return;
+  }
+  box.innerHTML = activePromos.map(function(p, i){
+    return '<div class="orderitem"><div class="top"><b>' + esc(String(p.title || "")) + '</b>'
+      + '<span class="pill paid">' + (i === 0 ? "Tampil di beranda" : "Aktif") + '</span></div>'
+      + '<div class="mut">' + esc(String(p.body || ""))
+      + (p.created_at ? '<br>Diterbitkan ' + esc(fmtTime(p.created_at)) : '') + '</div>'
+      + '<div class="btnrow"><button class="smallbtn red" type="button" data-promo-del="'
+      + esc(String(p.id)) + '">Hapus promo</button></div></div>';
+  }).join("");
+}
+/* banner publik selalu mengikuti promo aktif paling baru;
+   tidak ada promo aktif = banner hilang */
+function syncPromoBanner(){
+  if(activePromos.length){
+    $("promoTitle").textContent = activePromos[0].title;
+    $("promoBody").textContent = activePromos[0].body;
+    $("promoBanner").hidden = false;
+  } else {
+    $("promoBanner").hidden = true;
+    $("promoTitle").textContent = "";
+    $("promoBody").textContent = "";
+  }
+}
+function loadActivePromos(){
+  var box = $("promoActiveList");
+  if(box && !activePromos.length) box.innerHTML = '<p class="mut">Memuat promo aktif…</p>';
+  return sbFetch("/rest/v1/promos?select=id,title,body,active,created_at&active=eq.true&order=created_at.desc&limit=50")
+    .then(function(rows){
+      activePromos = Array.isArray(rows) ? rows : [];
+      renderActivePromos();
+      syncPromoBanner();
+    })
+    .catch(function(err){
+      if(box) box.innerHTML = '<p class="mut">Promo aktif gagal dimuat: '
+        + esc(String((err && err.message) || err)) + '</p>';
+    });
+}
 var WORDING_FIELDS = [
   ["storeName","Nama toko",1],["heroTag","Tagline hero",1],
   ["heroSub","Subjudul hero",2],["payBanner","Banner pembayaran",1],
@@ -4698,9 +4747,41 @@ function bindAdminExtra(){
     var judul = $("promoJudul").value.trim(), isi = $("promoIsi").value.trim();
     $("promoTitle").textContent = judul; $("promoBody").textContent = isi;
     $("promoBanner").hidden = false;
-    sbFetch("/rest/v1/promos",{method:"POST",prefer:"return=minimal",body:{title:judul, body:isi, active:true}}).catch(function(){});
+    sbFetch("/rest/v1/promos",{method:"POST",prefer:"return=minimal",body:{title:judul, body:isi, active:true}})
+      .then(function(){ loadActivePromos(); })
+      .catch(function(err){
+        showMsg("promoMsg","Promo tampil di HP ini, tapi gagal kesimpen ke database: " + err.message);
+      });
+    $("promoJudul").value = ""; $("promoIsi").value = "";
     showMsg("promoMsg","Promo tampil sebagai banner di beranda pembeli.",true);
     playSound("success");
+  });
+  /* hapus promo aktif: konfirmasi dua kali tap, lalu banner publik
+     langsung disinkronkan (hilang, atau ganti promo aktif berikutnya) */
+  $("promoActiveList").addEventListener("click", function(e){
+    var del = e.target.closest("[data-promo-del]");
+    if(!del) return;
+    if(!adminSession){ toast("Login admin dulu ya"); return; }
+    if(!confirmTap(del, "Yakin hapus promo ini? Tap lagi buat hapus")) return;
+    del.disabled = true;
+    sbFetch("/rest/v1/promos?id=eq." + encodeURIComponent(del.dataset.promoDel),
+      {method:"DELETE", prefer:"return=minimal"})
+      .then(function(){
+        activePromos = activePromos.filter(function(p){
+          return String(p.id) !== String(del.dataset.promoDel);
+        });
+        renderActivePromos();
+        syncPromoBanner();
+        showMsg("promoMsg", activePromos.length
+          ? "Promo dihapus. Banner beranda sekarang menampilkan promo aktif berikutnya."
+          : "Promo dihapus — banner sudah tidak tampil di beranda pembeli.", true);
+        playSound("success");
+        loadActivePromos();
+      })
+      .catch(function(err){
+        del.disabled = false;
+        showMsg("promoMsg","Gagal hapus promo: " + err.message);
+      });
   });
   $("enableNotifBtn").addEventListener("click", enableOrderNotif);
   $("disableNotifBtn").addEventListener("click", disableOrderNotif);
