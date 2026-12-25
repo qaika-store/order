@@ -2380,6 +2380,11 @@ document.addEventListener("click", function(e){
    (upload file / link sendiri), itu yang menang atas bawaan ini. */
 var musicOn = false, musicTimer = null, musicStep = 0, musicGain = null;
 var musicAutoTried = false, musicAutoStarting = false, musicUserPicked = false;
+/* Musik dijeda otomatis pas buyer pindah tab / pindah aplikasi
+   (mis. ke WhatsApp), lalu lanjut sendiri pas balik ke web.
+   musicOn tetap true selama jeda ini — yang mati cuma bunyinya,
+   jadi UI tetap nunjukin lagu lagi nyala dan nggak perlu tap lagi. */
+var musicPausedByTab = false;
 var musicFailedIds = {};
 var DEFAULT_MUSIC = {
   id:"default", title:"Never Let Go", artist:"LNGSHOT", name:"Never Let Go — LNGSHOT",
@@ -2495,9 +2500,13 @@ function musicNote(){
 }
 function setMusic(on){
   /* dimatikan manual = jangan nyala sendiri lagi di tap berikutnya */
-  if(!on) musicAutoTried = true;
+  if(!on){ musicAutoTried = true; musicPausedByTab = false; }
   musicOn = on;
   clearInterval(musicTimer);
+  /* Lagi di tab/aplikasi lain: catat niatnya saja, bunyinya ditahan
+     sampai buyer balik ke web (resumeMusicFromTab yang muter). */
+  if(on && document.hidden){ musicPausedByTab = true; refreshMusicUI(); return; }
+  if(on) musicPausedByTab = false;
   if(customMusic.url){
     var au = ensureCustomAudio();
     if(on){
@@ -2505,6 +2514,14 @@ function setMusic(on){
       var pr = au.play();
       if(pr && pr.then) pr.then(function(){ musicAutoStarting = false; });
       if(pr && pr.catch) pr.catch(function(){
+        /* Play kepotong karena buyer pindah tab/aplikasi (pause di
+           tengah jalan): bukan lagu rusak, jangan ganti lagu/matikan.
+           Nanti lanjut sendiri pas balik ke web. */
+        if(document.hidden || musicPausedByTab){
+          if(musicOn) musicPausedByTab = true;
+          musicAutoStarting = false;
+          return;
+        }
         /* Lagu ini gagal (link/file mati, preview kedaluwarsa, dll):
            langsung coba lagu berikutnya di playlist selagi sentuhan
            user masih berlaku, jangan diam saja. */
@@ -2535,12 +2552,51 @@ function setMusic(on){
   } else if(on){ musicNote(); musicTimer = setInterval(musicNote, 900); }
   refreshMusicUI();
 }
+/* ---------- musik jeda pas pindah tab/aplikasi, lanjut pas balik ----------
+   visibilitychange: pindah tab browser, pindah aplikasi (ke WA dll),
+   layar dikunci, web diminimize — semua bikin document.hidden.
+   pagehide: cadangan buat browser yang nggak ngirim visibilitychange
+   pas halaman ditinggal (mis. checkout loncat ke WhatsApp). */
+function pauseMusicForTab(){
+  if(!musicOn || musicPausedByTab) return;
+  musicPausedByTab = true;
+  clearInterval(musicTimer);
+  if(customAudio && !customAudio.paused) customAudio.pause();
+}
+function resumeMusicFromTab(){
+  if(!musicOn || !musicPausedByTab || document.hidden) return;
+  if(!soundOn){ musicPausedByTab = false; return; }
+  musicPausedByTab = false;
+  if(customMusic.url){
+    var au = ensureCustomAudio();
+    var pr = au.play();
+    if(pr && pr.catch) pr.catch(function(){
+      /* Browser nolak lanjut otomatis: tahan dulu, tap berikutnya
+         di layar mana aja yang ngelanjutin (handler tap di bawah). */
+      if(musicOn) musicPausedByTab = true;
+    });
+  } else { musicNote(); musicTimer = setInterval(musicNote, 900); }
+}
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden) pauseMusicForTab();
+  else resumeMusicFromTab();
+});
+window.addEventListener("pagehide", pauseMusicForTab);
+window.addEventListener("pageshow", resumeMusicFromTab);
 /* Musik langsung bunyi di tap pertama layar mana aja (browser melarang
    bunyi sebelum ada sentuhan, jadi tap pertama itu pemicunya).
    Tap di kontrol musik/mute sendiri dilewati biar nggak dobel toggle;
    sekali jalan saja — kalau dimatikan pembeli, nggak nyala lagi sendiri. */
 ["pointerdown","touchstart","click","keydown"].forEach(function(ev){
   document.addEventListener(ev, function(e){
+    /* Musik lagi dijeda gara-gara pindah tab dan browser nolak lanjut
+       otomatis: tap ini yang ngelanjutin, bukan mulai dari nol. */
+    if(musicOn && musicPausedByTab && !document.hidden){
+      if(e.target && e.target.closest && e.target.closest(
+        '[data-music-switch],[data-play-track],[data-music-stop],[data-menu-act="mute"],#admSoundSwitch')) return;
+      resumeMusicFromTab();
+      return;
+    }
     if(musicAutoTried || musicOn) return;
     if(e.target && e.target.closest && e.target.closest(
       '[data-music-switch],[data-play-track],[data-music-stop],[data-menu-act="mute"],#admSoundSwitch')) return;
