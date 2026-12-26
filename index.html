@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<link rel="icon" id="appIcon" href="assets/logo-ava.jpg">
-<link rel="apple-touch-icon" id="appTouchIcon" href="assets/logo-ava.jpg">
+<link rel="icon" id="appIcon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" id="appTouchIcon" href="assets/icon-192.png">
 <link rel="manifest" id="appManifest" href="assets/manifest.webmanifest">
 <meta name="theme-color" id="appThemeColor" content="#8f1d27">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,16 +14,20 @@
 <title>Qaika Store — Web Order</title>
 <script>
 /* PWA dua aplikasi terpisah dari satu file, manifest + ikon file asli
-   di assets/ (bukan blob/data URL — Chrome sering nggak ngasih prompt
-   Instal buat manifest blob, buyer malah disuruh menu titik tiga):
-   buyer  (tanpa ?admin=1) -> "Qaika", ikon logo Qaika, start_url buyer.
+   di assets/ (bukan blob/data URL — Chrome menolak instal manifest
+   data URI: "Aplikasi ini tidak dapat diinstal", kejadian 26 Des
+   karena manifest live datar di root tapi halaman menunjuk assets/
+   yang 404 lalu diganti data URI berikon 404):
+   buyer  (tanpa ?admin=1) -> "Qaika", ikon assets/icon-192/512.png.
    admin  (?admin=1)       -> "Qaika Admin", logo Qaika + badge A,
-                              start_url ?admin=1, id beda.
-   start_url/scope/id di file manifest WAJIB "./..." bukan "../...":
-   paket satu-file menanam manifest jadi data URI dan file manifest
-   live datar sejajar index.html, jadi "../?admin=1" dihitung dari
-   halaman /order/ lalu naik ke root domain -> 404 (kejadian 26 Des).
-   "./?admin=1" benar di kedua bentuk itu. */
+                              assets/icon-admin-192/512.png, id beda.
+   File manifest tinggal di assets/, jadi scope/start_url/id di
+   dalamnya WAJIB "../..." (naik ke folder halaman, mis. /order/),
+   sedangkan src ikon relatif sejajar file manifest di assets/.
+   Zip GitHub rata root membawa folder assets/ LENGKAP (2 manifest +
+   ikon PWA + logo + loyalty card + ikon produk + QRIS + S&K), jadi
+   struktur live sama persis dengan di sini. Zip versi lama cuma
+   membawa manifest + ikon PWA — logo & loyalty card 404 di live. */
 window.__QAIKA_ADMIN__ = /[?&]admin=1\b/.test(location.search);
 /* Tangkap event instal PALING AWAL, sebelum script besar di body jalan.
    Dulu listener-nya baru dipasang di tengah script body; kalau Chrome
@@ -42,41 +46,6 @@ if(window.__QAIKA_ADMIN__){
   document.getElementById("appAppleTitle").content = "Qaika Admin";
   document.title = "Qaika Admin \u2014 Panel Toko";
 }
-/* Pengaman bentuk folder: kalau manifest benar-benar terlayani dari
-   assets/ (upload index.html + folder assets), "./" di file manifest
-   akan menunjuk ke dalam assets/ — salah. Di bentuk itu saja manifest
-   diganti versi runtime dengan start_url/scope/id absolut ke folder
-   halaman ini (tetap /order/ berapa pun subpath-nya) dan ikon absolut
-   sejajar file manifest. Paket satu-file (href data:) dan manifest
-   datar sejajar index.html tidak disentuh: "./" di sana sudah benar. */
-(function(){
-  var link = document.getElementById("appManifest");
-  var href = link.href || "";
-  if(!/\/assets\/manifest(-admin)?\.webmanifest$/.test(href.split(/[?#]/)[0])) return;
-  var admin = window.__QAIKA_ADMIN__;
-  var dir = location.pathname.replace(/[^/]*$/, "");
-  var start = dir + (admin ? "?admin=1" : "");
-  var icon = function(name){ return new URL(name, href).href; };
-  var base = admin ? "icon-admin" : "icon";
-  var manifest = {
-    background_color: admin ? "#fff1f1" : "#f6f9e4",
-    description: admin ? "Panel admin Qaika Store" : "Order aplikasi premium Qaika, checkout via WhatsApp",
-    display: "standalone",
-    icons: [
-      { purpose: "any", sizes: "192x192", src: icon(base + "-192.png"), type: "image/png" },
-      { purpose: "any", sizes: "512x512", src: icon(base + "-512.png"), type: "image/png" },
-      { purpose: "maskable", sizes: "512x512", src: icon(base + "-maskable-512.png"), type: "image/png" }
-    ],
-    id: start,
-    name: admin ? "Qaika Admin" : "Qaika Store",
-    scope: dir,
-    short_name: admin ? "Qaika Admin" : "Qaika",
-    start_url: start,
-    theme_color: admin ? "#7c1622" : "#8f1d27"
-  };
-  link.href = "data:application/manifest+json;charset=utf-8," +
-    encodeURIComponent(JSON.stringify(manifest));
-})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4387,7 +4356,7 @@ function buildAdmin(){
       + '<button class="smallbtn" type="button" id="disableNotifBtn">Matikan di HP ini</button>'
       + '<button class="smallbtn" type="button" id="clearBadgeBtn">Bersihkan badge</button></div>'
       + '<div class="msg" id="notifOrderMsg"></div>'
-      + '<p class="mut" style="margin-top:10px"><b>Config Firebase Qaika sudah tertanam</b> di web ini (project qaika-store + VAPID key). Push panel HP hidup setelah: zip GitHub rata root versi ini ter-upload (index.html + firebase-messaging-sw.js sejajar, menu Setup database), SQL v5 sudah di-Run (token push hanya boleh milik akun admin toko di tabel admins), Edge Function <b>notify-order versi terbaru</b> sudah deploy ulang + secret Firebase terisi, lalu tap <b>Izinkan notif order di HP ini</b> dan <b>Tes push asli</b> di atas. Order &amp; chat baru juga tetap muncul sebagai popup + badge di web admin yang sedang dibuka. Di iPhone, izinkan dari aplikasi Qaika Admin yang sudah terpasang.</p>'
+      + '<p class="mut" style="margin-top:10px"><b>Config Firebase Qaika sudah tertanam</b> di web ini (project qaika-store + VAPID key). Push panel HP hidup setelah: zip GitHub rata root versi ini ter-upload (index.html + firebase-messaging-sw.js + folder assets lengkap berisi manifest, ikon PWA, logo, loyalty card & ikon produk, menu Setup database), SQL v5 sudah di-Run (token push hanya boleh milik akun admin toko di tabel admins), Edge Function <b>notify-order versi terbaru</b> sudah deploy ulang + secret Firebase terisi, lalu tap <b>Izinkan notif order di HP ini</b> dan <b>Tes push asli</b> di atas. Order &amp; chat baru juga tetap muncul sebagai popup + badge di web admin yang sedang dibuka. Di iPhone, izinkan dari aplikasi Qaika Admin yang sudah terpasang.</p>'
       + '<div style="margin-top:18px"><h4 style="margin:0;font-size:16px">Promo aktif sekarang</h4>'
       + '<p class="mut" style="margin:6px 0 0">Promo paling atas yang tampil sebagai banner di beranda pembeli. Tap Hapus promo buat menurunkannya — banner langsung hilang dari beranda.</p>'
       + '<div id="promoActiveList"><p class="mut">Memuat promo aktif…</p></div></div>'
@@ -4438,12 +4407,12 @@ function buildAdmin(){
       + '<button class="smallbtn" type="button" id="downloadSqlV5Btn">Download SQL v5</button></div>'
       + '<div class="btnrow"><button class="smallbtn" type="button" id="copySqlV3Btn">Copy SQL v3 notif saja</button>'
       + '<button class="smallbtn" type="button" id="copySqlV4Btn">Copy SQL v4 notif saja</button></div>'
-      + '<p class="mut" style="margin-top:10px"><b>Aktifkan chat web (sekali saja, berurutan):</b> 1) Copy SQL v5 → Supabase SQL Editor → New query → paste → Run. 2) Copy kode Edge Function notify-order versi terbaru di bawah → paste ulang di Supabase Edge Functions → Deploy ulang (Verify JWT mati). 3) Download zip GitHub rata root di bawah, unzip, upload 2 filenya ke root repo qaika-store/order. 4) Tes: chat + checkout Chat Web dari HP/browser lain, HP admin harus bunyi + getar + badge naik.</p>'
+      + '<p class="mut" style="margin-top:10px"><b>Aktifkan chat web (sekali saja, berurutan):</b> 1) Copy SQL v5 → Supabase SQL Editor → New query → paste → Run. 2) Copy kode Edge Function notify-order versi terbaru di bawah → paste ulang di Supabase Edge Functions → Deploy ulang (Verify JWT mati). 3) Download zip GitHub rata root di bawah, unzip, upload semua file + folder assets-nya ke root repo qaika-store/order. 4) Tes: chat + checkout Chat Web dari HP/browser lain, HP admin harus bunyi + getar + badge naik.</p>'
       + '<p class="mut" style="margin-top:10px"><b>Jangan jalankan SQL v4 lagi setelah v5</b> — v4 aturan lama (token boleh akun login mana pun) dan sudah ditutup v5 demi keamanan chat/order. Tombol v3/v4 di atas cuma arsip; keduanya sudah termasuk di SQL lengkap yang diakhiri v5.</p>'
       + '<p class="mut" style="margin-top:10px"><b>Database lama sudah jalan?</b> Cukup jalankan SQL v5 sekali — aman, tidak menghapus data, katalog format lama tetap kebaca. Jangan klik Upload katalog bawaan kalau katalog database sudah ada isinya (nanti dobel, harga katalog jangan diubah dari sini).</p>'
       + '<div class="btnrow"><a class="smallbtn green" style="text-decoration:none" href="assets/supabase-setup.sql" download>Download SQL lengkap (file assets)</a><a class="smallbtn" style="text-decoration:none" href="assets/supabase-chat-notif-v5.sql" download>Download SQL v5 (file assets)</a><a class="smallbtn" style="text-decoration:none" href="assets/panduan-setup.md" download>Download panduan setup + Firebase</a></div>'
       + '<h4 style="margin:20px 0 0;font-size:16px">Paket upload web Qaika (GitHub rata root)</h4>'
-      + '<p class="mut" style="margin:6px 0 0">Zip di bawah isinya <b>index.html + firebase-messaging-sw.js</b> tanpa folder pembungkus. Di GitHub repo <b>qaika-store/order</b>: Add file → Upload files → seret 2 file hasil unzip ke root → Commit. Folder <b>assets</b> yang sudah ada di repo jangan dihapus (ikon produk, logo, QRIS, kartu loyalty). SQL v5 + Edge Function tetap dipaste di Supabase, bukan ke GitHub.</p>'
+      + '<p class="mut" style="margin:6px 0 0">Zip di bawah isinya <b>index.html + firebase-messaging-sw.js + folder assets LENGKAP</b> (manifest buyer/admin + ikon PWA buat Pasang Aplikasi + logo Qaika + loyalty card + ikon produk + QRIS + S&amp;K) tanpa folder pembungkus. Di GitHub repo <b>qaika-store/order</b>: Add file → Upload files → seret <b>semua</b> file + folder assets hasil unzip ke root → Commit, file lama ketimpa. <b>Jangan upload index.html-nya saja</b> — logo &amp; loyalty card hilang kalau folder assets-nya nggak ikut. SQL v5 + Edge Function tetap dipaste di Supabase, bukan ke GitHub.</p>'
       + '<div class="btnrow"><button class="smallbtn green" type="button" id="downloadZipBtn">Download zip GitHub rata root</button>'
       + '<a class="smallbtn" style="text-decoration:none" href="assets/qaika-github-root.zip" download>Download zip (file assets)</a></div>'
       + '<div class="btnrow"><button class="smallbtn" type="button" id="downloadSwBtn">Download firebase-messaging-sw.js</button>'
@@ -4452,7 +4421,7 @@ function buildAdmin(){
       + '<h4 style="margin:20px 0 0;font-size:16px">Langkah aktifkan notif panel HP Firebase (sekali saja, berurutan)</h4>'
       + '<ol class="setupsteps">'
       + '<li><b>Project Firebase Qaika (qaika-store) sudah dibuat</b> dan config publiknya + VAPID key sudah tertanam di index.html (<b>FCM_CONFIG</b> + <b>FCM_VAPID_KEY</b>) dan di firebase-messaging-sw.js. Nggak perlu bikin project / generate key pair lagi.</li>'
-      + '<li><b>Upload zip GitHub rata root versi ini</b> (tombol Download zip di atas): unzip, upload <b>index.html + firebase-messaging-sw.js</b> ke root repo qaika-store/order, Commit. Folder assets yang sudah ada di repo jangan dihapus.</li>'
+      + '<li><b>Upload zip GitHub rata root versi ini</b> (tombol Download zip di atas): unzip, upload <b>index.html + firebase-messaging-sw.js + folder assets lengkap</b> (manifest, ikon PWA, logo, loyalty card, ikon produk, QRIS, S&amp;K) ke root repo qaika-store/order, Commit. Jangan cuma index.html-nya saja.</li>'
       + '<li><b>SQL v5 chat (wajib buat chat web):</b> tap <b>Copy SQL v5 chat + notif</b> di atas, paste di Supabase SQL Editor → Run. Aman dijalankan ulang, tidak menghapus data.</li>'
       + '<li><b>Edge Function:</b> Supabase → Edge Functions → Deploy a new function / buka fungsi <b>notify-order</b> yang sudah ada → Via editor → hapus isi lama, paste kode terbaru dari tombol Copy di atas → matikan <b>Verify JWT</b> (checkout pembeli memakai publishable key, keamanan dijaga di dalam kode) → Deploy.</li>'
       + '<li><b>Secret Firebase (paste sendiri, jangan kirim ke chat):</b> Firebase Console project Qaika → ikon gerigi Project settings → tab Service accounts → Generate new private key → file JSON terdownload. Lalu Supabase → Edge Functions → Secrets → Add secret: nama <b>FIREBASE_SERVICE_ACCOUNT</b>, isi = seluruh isi file JSON itu → Save. File JSON jangan diupload ke GitHub, jangan dikirim ke siapa pun, hapus dari Download HP setelah tersimpan.</li>'
@@ -6007,7 +5976,7 @@ function stopAdminChat(){
   admChatSeenUnread = null;
 }
 
-/* ---------- zip GitHub rata root (index.html + SW, tanpa folder) ---------- */
+/* ---------- zip GitHub rata root (index.html + SW + assets PWA) ---------- */
 var CRC_TABLE = null;
 function crc32(bytes){
   if(!CRC_TABLE){
@@ -6024,7 +5993,7 @@ function makeZipStore(files){
   function u16(v){ return [v & 255, (v>>>8) & 255]; }
   function u32(v){ return [v & 255, (v>>>8) & 255, (v>>>16) & 255, (v>>>24) & 255]; }
   files.forEach(function(f){
-    var name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    var name = enc.encode(f.name), data = f.bytes ? new Uint8Array(f.bytes) : enc.encode(f.text), crc = crc32(data);
     var local = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0),
       u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
     chunks.push(new Uint8Array(local), name, data);
@@ -6039,25 +6008,99 @@ function makeZipStore(files){
     u16(files.length), u16(files.length), u32(centralSize), u32(offset), u16(0)));
   return new Blob(chunks.concat(central, [end]), {type:"application/zip"});
 }
+function pwaManifestText(admin){
+  /* Persis isi assets/manifest(-admin).webmanifest: file-nya tinggal
+     di assets/, jadi scope/start_url/id naik "../" ke folder halaman
+     dan ikon relatif sejajar manifest. Manifest data URI / ikon 404
+     bikin Chrome menolak instal, jadi zip wajib membawa file aslinya. */
+  var base = admin ? "icon-admin" : "icon";
+  return JSON.stringify({
+    background_color: admin ? "#fff1f1" : "#f6f9e4",
+    description: admin ? "Panel admin Qaika Store" : "Order aplikasi premium Qaika, checkout via WhatsApp",
+    display: "standalone",
+    icons: [
+      { purpose: "any", sizes: "192x192", src: base + "-192.png", type: "image/png" },
+      { purpose: "any", sizes: "512x512", src: base + "-512.png", type: "image/png" },
+      { purpose: "maskable", sizes: "512x512", src: base + "-maskable-512.png", type: "image/png" }
+    ],
+    id: admin ? "../?admin=1" : "../",
+    name: admin ? "Qaika Admin" : "Qaika Store",
+    scope: "../",
+    short_name: admin ? "Qaika Admin" : "Qaika",
+    start_url: admin ? "../?admin=1" : "../",
+    theme_color: admin ? "#7c1622" : "#8f1d27"
+  }) + "\n";
+}
+/* SEMUA file gambar yang dirujuk halaman dari assets/ wajib ikut zip.
+   Zip lama cuma membawa 6 ikon PWA + manifest, jadi pas diupload ke
+   GitHub logo Qaika, loyalty card, ikon produk, QRIS & S&K 404 di live
+   (alt text tampil, gambar hilang — kejadian 26 Des). Daftar ini =
+   isi folder assets/ yang dipakai web; nambah gambar baru di assets/
+   = tambahkan namanya di sini juga. */
+var ZIP_ASSET_FILES = [
+  "badge-qaika.png",
+  "icon-192.png","icon-512.png","icon-maskable-512.png",
+  "icon-admin-192.png","icon-admin-512.png","icon-admin-maskable-512.png",
+  "icon-apple-music.jpg","icon-bstation.jpg","icon-canva-pro.jpg",
+  "icon-capcut-pro.png","icon-chatgpt-plus-go.png","icon-claude-ai-pro.png",
+  "icon-coursera-plus.jpg","icon-crunchyroll.jpg","icon-deepl-pro.png",
+  "icon-disney-hotstar.png","icon-dramabox.png","icon-duolingo-super.jpg",
+  "icon-gagaoolala.png","icon-gemini-ai.png","icon-gptzero.jpg",
+  "icon-grammarly.png","icon-hbo-max.png","icon-ilovepdf-premium.png",
+  "icon-iqiyi.png","icon-lightroom.png","icon-loklok.jpg",
+  "icon-mangotv.jpg","icon-meitu.jpg","icon-melolo.jpg",
+  "icon-microsoft-365.jpg","icon-netflix-premium.png","icon-perplexity.jpg",
+  "icon-picsart.jpg","icon-prime-video.png","icon-quillbot.png",
+  "icon-rcti.jpg","icon-reelshort.jpg","icon-scribd.jpg",
+  "icon-spotify.jpg","icon-vidio-platinum.jpg","icon-viki-rakunten.jpg",
+  "icon-vision-plus.png","icon-viu-premium.jpg","icon-wetv.jpg",
+  "icon-youku.png","icon-zoom.jpg",
+  "logo-ava.jpg","loyalty-card-empty.webp","loyalty-card.jpg",
+  "qris.jpg","snk.jpg"
+];
+function fetchAssetBytes(name){
+  /* Utamakan assets/ (struktur sekarang); live lama file-nya datar di
+     root, jadi zip dari web lama tetap bisa dibuat. Kalau dua-duanya
+     404, zip GAGAL dibuat dengan pesan jelas — jangan diam-diam
+     melewatkan file, itu yang bikin gambar hilang di live kemarin. */
+  return fetch("assets/" + name, { cache:"no-store" })
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.arrayBuffer(); })
+    .catch(function(){
+      return fetch(name, { cache:"no-store" }).then(function(r){
+        if(!r.ok) throw new Error("assets/" + name + " tidak ketemu di web ini (HTTP " + r.status + ") — pakai tombol Download zip (file assets) dari versi Muse, jangan upload index.html saja");
+        return r.arrayBuffer();
+      });
+    });
+}
 function downloadGithubZip(){
   var btn = document.getElementById("downloadZipBtn");
   if(btn){ btn.disabled = true; btn.textContent = "Menyiapkan zip…"; }
-  fetch("index.html", { cache:"no-store" })
+  var htmlP = fetch("index.html", { cache:"no-store" })
     .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.text(); })
     .catch(function(){ return "<!doctype html>\n" + document.documentElement.outerHTML; })
     .then(function(html){
       if(html.indexOf("chat_send_buyer") === -1)
         html = "<!doctype html>\n" + document.documentElement.outerHTML;
-      var blob = makeZipStore([
-        { name:"index.html", text:html },
-        { name:"firebase-messaging-sw.js", text:embeddedText("fcmSwText") }
-      ]);
+      return html;
+    });
+  Promise.all([htmlP].concat(ZIP_ASSET_FILES.map(fetchAssetBytes)))
+    .then(function(parts){
+      var files = [
+        { name:"index.html", text:parts[0] },
+        { name:"firebase-messaging-sw.js", text:embeddedText("fcmSwText") },
+        { name:"assets/manifest.webmanifest", text:pwaManifestText(false) },
+        { name:"assets/manifest-admin.webmanifest", text:pwaManifestText(true) }
+      ];
+      ZIP_ASSET_FILES.forEach(function(name, i){
+        files.push({ name:"assets/" + name, bytes:parts[i + 1] });
+      });
+      var blob = makeZipStore(files);
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "qaika-github-root.zip";
       a.click();
       setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
-      showMsg("setupMsg","Zip rata root terdownload: isinya index.html + firebase-messaging-sw.js tanpa folder. Di GitHub repo order: Add file → Upload files → seret 2 file hasil unzip ke root, Commit. SQL v5 + Edge Function tetap dipaste di Supabase, bukan ke GitHub.",true);
+      showMsg("setupMsg","Zip rata root terdownload: isinya index.html + firebase-messaging-sw.js + folder assets lengkap (manifest buyer/admin, ikon PWA, logo Qaika, loyalty card, ikon produk, QRIS, S&K) tanpa folder pembungkus. Di GitHub repo order: Add file → Upload files → seret SEMUA file + folder assets hasil unzip ke root, Commit. Jangan upload index.html-nya saja. SQL v5 + Edge Function tetap dipaste di Supabase, bukan ke GitHub.",true);
     })
     .catch(function(err){
       showMsg("setupMsg","Zip gagal dibuat: " + (err && err.message || err));
