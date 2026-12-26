@@ -3559,7 +3559,7 @@ function requestNotif(title, body){
   } else show();
 }
 /* ============================================================
-   NOTIF ORDER ASLI — Firebase Cloud Messaging (project Firebase Qaika (belum dibuat))
+   NOTIF ORDER ASLI — Firebase Cloud Messaging (project Firebase qaika-store)
    Config di bawah ini config PUBLIK web Firebase, memang aman tampil
    di web. Yang rahasia cuma service account JSON, disimpan sebagai
    secret FIREBASE_SERVICE_ACCOUNT di Supabase Edge Function
@@ -3569,20 +3569,27 @@ function requestNotif(title, body){
    kirim push -> panel notifikasi HP + getar + badge angka di ikon
    Qaika Admin + popup kalau web lagi dibuka.
    ============================================================ */
-var FCM_CONFIG = null; /* Firebase Qaika belum dibuat — push panel HP BELUM aktif. Isi config Firebase Qaika di sini nanti. */
-var FCM_VAPID_KEY = ""; /* VAPID key Firebase Qaika menyusul */
+var FCM_CONFIG = {
+  apiKey: "AIzaSyCILa_A-mw4Gg1ppZGR8twFvp_51TET7gU",
+  authDomain: "qaika-store.firebaseapp.com",
+  projectId: "qaika-store",
+  storageBucket: "qaika-store.firebasestorage.app",
+  messagingSenderId: "1052370445280",
+  appId: "1:1052370445280:web:07d455478b5300b889c185"
+}; /* config publik Firebase Qaika, sudah tertanam 26 Des 2026 */
+var FCM_VAPID_KEY = "BESDmpnc8PeU7ORX2a3ilaCcXS-bsB8nqDcYh2qWK6W-Eb2UvadNT4Bu2E5ejxxWJeZh5oDzNJOAl2WK-SdhOLo"; /* VAPID key publik Firebase Qaika */
 var fcmMessaging = null;
 var fcmSwReg = null;
 var fcmToken = null;
 var orderPollTimer = null;
 
 function fcmSupported(){
-  /* Firebase Qaika belum dibuat: push panel HP belum aktif.
-     Notif dalam web (popup + badge saat admin dibuka) tetap jalan. */
+  /* Config Firebase Qaika sudah tertanam; push panel HP jalan
+     setelah zip ini ter-upload + secret + Edge Function beres. */
   if(!FCM_CONFIG || !FCM_CONFIG.apiKey || !FCM_VAPID_KEY) return false;
   return "serviceWorker" in navigator && "Notification" in window && "PushManager" in window;
 }
-var FCM_BELUM = "Push panel HP BELUM aktif — Firebase Qaika belum dibuat. Yang sudah jalan: chat web pembeli (setelah SQL v5 di-Run), popup order/chat + badge angka di dalam web saat halaman admin dibuka. Langkah aktifkan push ada di menu Setup database & file panduan.";
+var FCM_BELUM = "Config Firebase belum terbaca di file ini, jadi push panel HP belum bisa jalan. Yang tetap jalan: chat web pembeli (setelah SQL v5 di-Run), popup order/chat + badge angka di dalam web saat halaman admin dibuka. Langkahnya ada di menu Setup database & file panduan.";
 function loadScriptOnce(src){
   return new Promise(function(resolve, reject){
     var s = document.createElement("script");
@@ -4380,7 +4387,7 @@ function buildAdmin(){
       + '<button class="smallbtn" type="button" id="disableNotifBtn">Matikan di HP ini</button>'
       + '<button class="smallbtn" type="button" id="clearBadgeBtn">Bersihkan badge</button></div>'
       + '<div class="msg" id="notifOrderMsg"></div>'
-      + '<p class="mut" style="margin-top:10px"><b>Status push panel HP: BELUM aktif</b> sampai project Firebase Qaika dibuat dan config-nya diisi. Syarat lengkapnya: SQL v5 sudah di-Run (token push hanya boleh milik akun admin toko di tabel admins), file <b>firebase-messaging-sw.js</b> sudah diupload sejajar index.html (zip GitHub rata root di menu Setup database), Edge Function <b>notify-order versi terbaru</b> sudah deploy ulang + secret Firebase terisi. Selama belum, order &amp; chat baru tetap muncul sebagai popup + badge di web admin yang sedang dibuka. Di iPhone, izinkan dari aplikasi Qaika Admin yang sudah terpasang.</p>'
+      + '<p class="mut" style="margin-top:10px"><b>Config Firebase Qaika sudah tertanam</b> di web ini (project qaika-store + VAPID key). Push panel HP hidup setelah: zip GitHub rata root versi ini ter-upload (index.html + firebase-messaging-sw.js sejajar, menu Setup database), SQL v5 sudah di-Run (token push hanya boleh milik akun admin toko di tabel admins), Edge Function <b>notify-order versi terbaru</b> sudah deploy ulang + secret Firebase terisi, lalu tap <b>Izinkan notif order di HP ini</b> dan <b>Tes push asli</b> di atas. Order &amp; chat baru juga tetap muncul sebagai popup + badge di web admin yang sedang dibuka. Di iPhone, izinkan dari aplikasi Qaika Admin yang sudah terpasang.</p>'
       + '<div style="margin-top:18px"><h4 style="margin:0;font-size:16px">Promo aktif sekarang</h4>'
       + '<p class="mut" style="margin:6px 0 0">Promo paling atas yang tampil sebagai banner di beranda pembeli. Tap Hapus promo buat menurunkannya — banner langsung hilang dari beranda.</p>'
       + '<div id="promoActiveList"><p class="mut">Memuat promo aktif…</p></div></div>'
@@ -4420,7 +4427,7 @@ function buildAdmin(){
       + '<div class="msg" id="musicMsg"></div>'
       + '<div class="togglerow"><div class="tx"><b>Suara klik tombol</b><small>Suara beda per tombol, bisa mute.</small></div>'
       + '<button type="button" class="switch'+(soundOn?" on":"")+'" id="admSoundSwitch" role="switch" aria-checked="'+soundOn+'" aria-label="Suara klik"></button></div>'
-      + '<div class="togglerow"><div class="tx"><b>Notifikasi promo (dalam web)</b><small>Promo tampil sebagai banner di beranda pembeli. Push panel HP belum aktif — perlu Firebase Qaika. Terbitkan promonya di menu Promo.</small></div>'
+      + '<div class="togglerow"><div class="tx"><b>Notifikasi promo (dalam web)</b><small>Promo tampil sebagai banner di beranda pembeli. Config Firebase Qaika sudah tertanam — izinkan notif + Tes push asli di menu Promo &amp; notif order. Terbitkan promonya di menu Promo.</small></div>'
       + '<button type="button" class="switch" id="admPromoSwitch" role="switch" aria-checked="false" aria-label="Notifikasi promo"></button></div>'
       + '<button class="bigbtn" type="button" id="admNotifPermBtn">Izinkan notif order di HP ini</button>'
       + '<button class="bigbtn pink" type="button" id="admInstallBtn">Pasang Aplikasi Admin</button>')
@@ -4444,8 +4451,8 @@ function buildAdmin(){
       + '<button class="smallbtn" type="button" id="downloadEdgeBtn">Download kode Edge Function</button></div>'
       + '<h4 style="margin:20px 0 0;font-size:16px">Langkah aktifkan notif panel HP Firebase (sekali saja, berurutan)</h4>'
       + '<ol class="setupsteps">'
-      + '<li><b>Buat project Firebase Qaika</b> (console.firebase.google.com, pakai Gmail khusus toko): Add project → nama <b>qaika-store</b> → Google Analytics boleh dimatikan → Create. Lalu ikon <b>&lt;/&gt; Web</b> → nickname <b>Qaika Store Web</b> → Register app → salin <b>firebaseConfig</b> yang tampil (apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId). Config ini publik, aman dikirim ke yang memasang web.</li>'
-      + '<li><b>VAPID key:</b> Project settings (gerigi) → tab <b>Cloud Messaging</b> → Web configuration → <b>Generate key pair</b> → salin kuncinya. Config + VAPID diisi ke <b>FCM_CONFIG</b> + <b>FCM_VAPID_KEY</b> di index.html dan config yang sama ke firebase-messaging-sw.js, lalu upload zip rata root ke GitHub. Selama config masih kosong, push belum aktif (chat + popup dalam web tetap jalan).</li>'
+      + '<li><b>Project Firebase Qaika (qaika-store) sudah dibuat</b> dan config publiknya + VAPID key sudah tertanam di index.html (<b>FCM_CONFIG</b> + <b>FCM_VAPID_KEY</b>) dan di firebase-messaging-sw.js. Nggak perlu bikin project / generate key pair lagi.</li>'
+      + '<li><b>Upload zip GitHub rata root versi ini</b> (tombol Download zip di atas): unzip, upload <b>index.html + firebase-messaging-sw.js</b> ke root repo qaika-store/order, Commit. Folder assets yang sudah ada di repo jangan dihapus.</li>'
       + '<li><b>SQL v5 chat (wajib buat chat web):</b> tap <b>Copy SQL v5 chat + notif</b> di atas, paste di Supabase SQL Editor → Run. Aman dijalankan ulang, tidak menghapus data.</li>'
       + '<li><b>Edge Function:</b> Supabase → Edge Functions → Deploy a new function / buka fungsi <b>notify-order</b> yang sudah ada → Via editor → hapus isi lama, paste kode terbaru dari tombol Copy di atas → matikan <b>Verify JWT</b> (checkout pembeli memakai publishable key, keamanan dijaga di dalam kode) → Deploy.</li>'
       + '<li><b>Secret Firebase (paste sendiri, jangan kirim ke chat):</b> Firebase Console project Qaika → ikon gerigi Project settings → tab Service accounts → Generate new private key → file JSON terdownload. Lalu Supabase → Edge Functions → Secrets → Add secret: nama <b>FIREBASE_SERVICE_ACCOUNT</b>, isi = seluruh isi file JSON itu → Save. File JSON jangan diupload ke GitHub, jangan dikirim ke siapa pun, hapus dari Download HP setelah tersimpan.</li>'
@@ -4935,7 +4942,7 @@ function bindAdminExtra(){
     notifPromoOn = !notifPromoOn;
     this.classList.toggle("on", notifPromoOn);
     this.setAttribute("aria-checked", notifPromoOn);
-    if(notifPromoOn) requestNotif("Promo Qaika aktif","Promo toko tampil sebagai banner di beranda. Push panel HP belum aktif (perlu Firebase Qaika). Ini contoh demo ya, kak.");
+    if(notifPromoOn) requestNotif("Promo Qaika aktif","Promo toko tampil sebagai banner di beranda. Ini contoh demo ya, kak.");
   });
   $("admNotifPermBtn").addEventListener("click", function(){
     showAdminPanel("promo");
@@ -6665,19 +6672,18 @@ notify pgrst, 'reload schema';
 // Config di bawah config PUBLIK web Firebase (aman tampil di web).
 // Rahasianya cuma service account JSON di secret Supabase, bukan di sini.
 //
-// TODO Firebase Qaika: isi config web Firebase project Qaika di bawah ini
-// (sama persis dengan FCM_CONFIG di index.html). Selama masih kosong,
-// push panel HP belum aktif — chat web + notif dalam web tetap jalan.
+// Config publik project Firebase qaika-store, sama persis dengan
+// FCM_CONFIG di index.html (sudah tertanam 26 Des 2026).
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
 firebase.initializeApp({
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyCILa_A-mw4Gg1ppZGR8twFvp_51TET7gU",
+  authDomain: "qaika-store.firebaseapp.com",
+  projectId: "qaika-store",
+  storageBucket: "qaika-store.firebasestorage.app",
+  messagingSenderId: "1052370445280",
+  appId: "1:1052370445280:web:07d455478b5300b889c185"
 });
 
 var messaging = firebase.messaging();

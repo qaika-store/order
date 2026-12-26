@@ -4,19 +4,18 @@
 // Config di bawah config PUBLIK web Firebase (aman tampil di web).
 // Rahasianya cuma service account JSON di secret Supabase, bukan di sini.
 //
-// TODO Firebase Qaika: isi config web Firebase project Qaika di bawah ini
-// (sama persis dengan FCM_CONFIG di index.html). Selama masih kosong,
-// push panel HP belum aktif — chat web + notif dalam web tetap jalan.
+// Config publik project Firebase qaika-store, sama persis dengan
+// FCM_CONFIG di index.html (sudah tertanam 26 Des 2026).
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
 firebase.initializeApp({
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyCILa_A-mw4Gg1ppZGR8twFvp_51TET7gU",
+  authDomain: "qaika-store.firebaseapp.com",
+  projectId: "qaika-store",
+  storageBucket: "qaika-store.firebasestorage.app",
+  messagingSenderId: "1052370445280",
+  appId: "1:1052370445280:web:07d455478b5300b889c185"
 });
 
 var messaging = firebase.messaging();
